@@ -1,0 +1,67 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  supabaseId        String   @unique
+  stripeCustomerId  String?
+  subscriptionStatus String  @default("free") // free, pro
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  gameState         GameState?
+  portfolio         PortfolioItem[]
+  transactions      Transaction[]
+}
+
+model GameState {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  netWorth    Float    @default(100000)
+  cash        Float    @default(100000)
+  xp          Int      @default(0)
+  level       Int      @default(1)
+  week        Int      @default(1)
+  
+  updatedAt   DateTime @updatedAt
+}
+
+model PortfolioItem {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  assetId     String
+  symbol      String
+  type        String   // stock, crypto, etf
+  quantity    Float
+  avgPrice    Float
+  
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, assetId])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        String   // BUY, SELL, SCENARIO_REWARD, SCENARIO_PENALTY
+  description String
+  amount      Float    // Cash impact
+  assetId     String?
+  quantity    Float?
+  price       Float?
+  
+  createdAt   DateTime @default(now())
+}
