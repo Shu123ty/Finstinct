@@ -21,16 +21,16 @@ export const useGameStore = create((set, get) => ({
 
             // Fetch game state
             const { data: gameState, error: stateError } = await supabase
-                .from('game_state')
+                .from('GameState')
                 .select('*')
-                .eq('user_id', userId)
+                .eq('userId', userId)
                 .single();
 
             // Fetch portfolio
             const { data: portfolioData, error: portfolioError } = await supabase
-                .from('portfolio')
+                .from('PortfolioItem')
                 .select('*')
-                .eq('user_id', userId);
+                .eq('userId', userId);
 
             if (stateError && stateError.code !== 'PGRST116') {
                 console.error("Error fetching state:", stateError);
@@ -49,12 +49,12 @@ export const useGameStore = create((set, get) => ({
             let cryptoVal = 0;
 
             (portfolioData || []).forEach(item => {
-                portfolioMap[item.asset_id] = {
+                portfolioMap[item.assetId] = {
                     quantity: Number(item.quantity),
                     symbol: item.symbol,
                     type: item.type
                 };
-                const val = Number(item.quantity) * Number(item.avg_price || 0);
+                const val = Number(item.quantity) * Number(item.avgPrice || 0);
                 // Note: Real app would fetch current market prices here
                 if (item.type === 'crypto') cryptoVal += val;
                 else stocksVal += val;
@@ -62,7 +62,7 @@ export const useGameStore = create((set, get) => ({
 
             set({
                 week: gameState.week,
-                netWorth: Number(gameState.net_worth),
+                netWorth: Number(gameState.netWorth),
                 cash: Number(gameState.cash),
                 xp: gameState.xp,
                 level: gameState.level,
@@ -78,15 +78,15 @@ export const useGameStore = create((set, get) => ({
 
     initializeGame: async (userId) => {
         const initialState = {
-            user_id: userId,
-            net_worth: 100000,
+            userId: userId,
+            netWorth: 100000,
             cash: 100000,
             xp: 0,
             level: 1,
             week: 1
         };
 
-        const { error } = await supabase.from('game_state').insert([initialState]);
+        const { error } = await supabase.from('GameState').insert([initialState]);
         if (!error) {
             set({
                 week: 1,
@@ -123,11 +123,11 @@ export const useGameStore = create((set, get) => ({
         // Sync to DB
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-            await supabase.from('game_state').update({
+            await supabase.from('GameState').update({
                 cash: newCash,
-                net_worth: newNetWorth,
-                updated_at: new Date()
-            }).eq('user_id', session.user.id);
+                netWorth: newNetWorth,
+                updatedAt: new Date()
+            }).eq('userId', session.user.id);
         }
     },
 
@@ -140,11 +140,11 @@ export const useGameStore = create((set, get) => ({
 
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-            await supabase.from('game_state').update({
+            await supabase.from('GameState').update({
                 xp: newXp,
                 level: newLevel,
-                updated_at: new Date()
-            }).eq('user_id', session.user.id);
+                updatedAt: new Date()
+            }).eq('userId', session.user.id);
         }
     },
 
@@ -154,10 +154,10 @@ export const useGameStore = create((set, get) => ({
 
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-            await supabase.from('game_state').update({
+            await supabase.from('GameState').update({
                 week: newWeek,
-                updated_at: new Date()
-            }).eq('user_id', session.user.id);
+                updatedAt: new Date()
+            }).eq('userId', session.user.id);
         }
     },
 
@@ -232,43 +232,44 @@ export const useGameStore = create((set, get) => ({
             const userId = session.user.id;
 
             // Sync Transaction
-            await supabase.from('transactions').insert([{
-                user_id: userId,
+            await supabase.from('Transaction').insert([{
+                userId: userId,
                 type: 'BUY',
-                asset_symbol: asset.symbol,
+                description: `Bought ${quantity} ${asset.symbol}`, // Schema uses description, not asset_symbol
+                amount: -totalCost,
+                assetId: asset.id,
                 quantity: quantity,
-                price: asset.price,
-                total_value: totalCost
+                price: asset.price
             }]);
 
             // Update Game State (Cash)
-            await supabase.from('game_state').update({
+            await supabase.from('GameState').update({
                 cash: newCash,
-                updated_at: new Date()
-            }).eq('user_id', userId);
+                updatedAt: new Date()
+            }).eq('userId', userId);
 
             // Update Portfolio
             // Check if row exists first or use upsert
             const { data: existing } = await supabase
-                .from('portfolio')
+                .from('PortfolioItem')
                 .select('*')
-                .eq('user_id', userId)
-                .eq('asset_id', asset.id)
+                .eq('userId', userId)
+                .eq('assetId', asset.id)
                 .single();
 
             if (existing) {
                 const updatedQty = Number(existing.quantity) + quantity;
-                await supabase.from('portfolio').update({
+                await supabase.from('PortfolioItem').update({
                     quantity: updatedQty,
                 }).eq('id', existing.id);
             } else {
-                await supabase.from('portfolio').insert([{
-                    user_id: userId,
-                    asset_id: asset.id,
+                await supabase.from('PortfolioItem').insert([{
+                    userId: userId,
+                    assetId: asset.id,
                     symbol: asset.symbol,
                     type: asset.type,
                     quantity: quantity,
-                    avg_price: asset.price
+                    avgPrice: asset.price
                 }]);
             }
         }
@@ -302,32 +303,33 @@ export const useGameStore = create((set, get) => ({
             const userId = session.user.id;
 
             // Sync Transaction
-            await supabase.from('transactions').insert([{
-                user_id: userId,
+            await supabase.from('Transaction').insert([{
+                userId: userId,
                 type: 'SELL',
-                asset_symbol: asset.symbol,
+                description: `Sold ${quantity} ${asset.symbol}`,
+                amount: totalRevenue,
+                assetId: asset.id,
                 quantity: quantity,
-                price: asset.price,
-                total_value: totalRevenue
+                price: asset.price
             }]);
 
             // Update Game State (Cash)
-            await supabase.from('game_state').update({
+            await supabase.from('GameState').update({
                 cash: newCash,
-                updated_at: new Date()
-            }).eq('user_id', userId);
+                updatedAt: new Date()
+            }).eq('userId', userId);
 
             // Update Portfolio
             if (newQty <= 0) {
-                await supabase.from('portfolio').delete()
-                    .eq('user_id', userId)
-                    .eq('asset_id', asset.id);
+                await supabase.from('PortfolioItem').delete()
+                    .eq('userId', userId)
+                    .eq('assetId', asset.id);
             } else {
-                await supabase.from('portfolio').update({
+                await supabase.from('PortfolioItem').update({
                     quantity: newQty
                 })
-                    .eq('user_id', userId)
-                    .eq('asset_id', asset.id);
+                    .eq('userId', userId)
+                    .eq('assetId', asset.id);
             }
         }
     },
@@ -337,10 +339,10 @@ export const useGameStore = create((set, get) => ({
         if (!session) return;
 
         const { data, error } = await supabase
-            .from('transactions')
+            .from('Transaction')
             .select('*')
-            .eq('user_id', session.user.id)
-            .order('created_at', { ascending: false });
+            .eq('userId', session.user.id)
+            .order('createdAt', { ascending: false });
 
         if (!error && data) {
             set({ history: data });
@@ -363,16 +365,16 @@ export const useGameStore = create((set, get) => ({
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
             const userId = session.user.id;
-            await supabase.from('game_state').update({
+            await supabase.from('GameState').update({
                 week: 1,
-                net_worth: 100000,
+                netWorth: 100000,
                 cash: 100000,
                 xp: 0,
                 level: 1,
-                updated_at: new Date()
-            }).eq('user_id', userId);
+                updatedAt: new Date()
+            }).eq('userId', userId);
 
-            await supabase.from('portfolio').delete().eq('user_id', userId);
+            await supabase.from('PortfolioItem').delete().eq('userId', userId);
         }
     },
 

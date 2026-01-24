@@ -387,78 +387,7 @@ RULES:
 });
 
 // 8. Delete Account
-// 8. Delete Account (Refactored: Blind Sweep & Safe)
-app.delete('/api/user/delete', authenticateUser, async (req, res) => {
-    try {
-        const userId = req.user.id;
-        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-        if (!userId || typeof userId !== 'string') {
-            return res.status(400).json({ error: "Invalid User ID format." });
-        }
-
-        if (!serviceKey) {
-            console.error("Missing SUPABASE_SERVICE_ROLE_KEY");
-            return res.status(500).json({ error: "Server misconfiguration: Cannot perform admin deletion." });
-        }
-
-        const supabaseAdmin = createClient(process.env.SUPABASE_URL, serviceKey, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false
-            }
-        });
-
-        console.log(`Debug: User ${userId} requested account deletion.`);
-
-        // 1. Resolve Internal User IDs (Safe Lookup)
-        const internalUsers = await prisma.user.findMany({
-            where: { supabaseId: userId },
-            select: { id: true }
-        });
-        const internalUserIds = internalUsers.map(u => u.id);
-
-        // 2. Best-Effort Application Data Cleanup (Prisma)
-        try {
-            await prisma.$transaction([
-                prisma.transaction.deleteMany({
-                    where: { userId: { in: internalUserIds } }
-                }),
-                prisma.portfolioItem.deleteMany({
-                    where: { userId: { in: internalUserIds } }
-                }),
-                prisma.gameState.deleteMany({
-                    where: { userId: { in: internalUserIds } }
-                }),
-                prisma.user.deleteMany({
-                    where: { id: { in: internalUserIds } }
-                })
-            ]);
-        } catch (err) {
-            console.error("Database cleanup failed. Continuing to auth deletion.", err);
-        }
-
-        // 3. Best-Effort Profiles Cleanup
-        try {
-            await supabaseAdmin.from("profiles").delete().eq("id", userId);
-        } catch (err) {
-            console.warn("Profile cleanup failed. Continuing.", err);
-        }
-
-        // 4. Always Delete Supabase Auth User (Final Step)
-        const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-
-        if (error) {
-            throw error;
-        }
-
-        res.json({ success: true, message: "Account deleted permanently." });
-
-    } catch (err) {
-        console.error("Delete Account Error:", err);
-        res.status(500).json({ error: "Failed to delete account: " + err.message });
-    }
-});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

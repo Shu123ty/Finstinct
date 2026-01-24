@@ -35,37 +35,7 @@ const Profile = () => {
         await signOut();
     };
 
-    // Delete Account State
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = React.useState(false);
 
-    const handleDeleteAccount = async () => {
-
-
-        try {
-            const { data: { session } } = await supabase.auth.getSession();
-            const token = session?.access_token;
-            if (!token) return;
-
-            const response = await fetch('http://localhost:3000/api/user/delete', {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (!response.ok) {
-                const errData = await response.json();
-                throw new Error(errData.error || "Server failed to delete");
-            }
-
-            await signOut();
-            window.location.href = '/login';
-        } catch (err) {
-            console.error(err);
-            alert("Error deleting account: " + err.message);
-        }
-    };
 
     return (
         <div className="p-6 md:p-10 max-w-4xl mx-auto space-y-8">
@@ -165,48 +135,8 @@ const Profile = () => {
                     Reset Game Progress
                 </button>
 
-                <button
-                    onClick={() => setIsDeleteModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-red-600/10 text-red-500 hover:bg-red-600/20 rounded-lg transition-colors ml-auto border border-red-500/30"
-                >
-                    <Trash2 size={18} />
-                    Delete Account
-                </button>
+
             </div>
-
-            {/* Delete Account Modal */}
-            {isDeleteModalOpen && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#0B0F14] border border-red-500/30 rounded-2xl p-8 max-w-md w-full shadow-2xl relative animate-in zoom-in-95">
-                        <h2 className="text-2xl font-bold text-red-500 mb-4 flex items-center gap-2">
-                            <Trash2 /> Delete Account
-                        </h2>
-                        <p className="text-gray-300 mb-6">
-                            This action is <b>irreversible</b>. It will permanently delete your:
-                            <ul className="list-disc list-inside mt-2 text-sm text-gray-400 space-y-1">
-                                <li>Profile and Settings</li>
-                                <li>Portfolio and Trading History</li>
-                                <li>Game Progress (XP, Level, Net Worth)</li>
-                            </ul>
-                        </p>
-
-                        <div className="flex gap-3 justify-end mt-8">
-                            <button
-                                onClick={() => setIsDeleteModalOpen(false)}
-                                className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleDeleteAccount}
-                                className="px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors"
-                            >
-                                Confirm Delete
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

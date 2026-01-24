@@ -10,6 +10,7 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         const handleSession = async (session) => {
+            console.log("Auth State Changed:", session ? "User Logged In" : "No Session"); // DEBUG
             const currentUser = session?.user ?? null;
             setUser(currentUser);
 
@@ -25,6 +26,7 @@ export const AuthProvider = ({ children }) => {
                         setProfile(data);
                     } else {
                         // Profile missing? (Could happen if trigger failed or new schema)
+                        console.warn("Profile missing for user:", currentUser.id);
                         setProfile(null);
                     }
                 } catch (err) {
@@ -51,8 +53,12 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const signInWithGoogle = async () => {
+        // Explicitly redirect to the current origin (e.g. localhost:5173)
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
+            options: {
+                redirectTo: window.location.origin
+            }
         });
         if (error) {
             console.error(error.message);
