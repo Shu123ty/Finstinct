@@ -1,11 +1,10 @@
 generator client {
   provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters", "multiSchema"]
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
   provider  = "postgresql"
-  schemas   = ["public", "auth"]
 }
 
 model User {
@@ -20,8 +19,17 @@ model User {
   gameState         GameState?
   portfolio         PortfolioItem[]
   transactions      Transaction[]
+}
 
-  @@schema("public")
+model Profile {
+  id         String   @id // Matches auth.users.id
+  email      String
+  username   String?
+  full_name  String?
+  avatar_url String?
+  updated_at DateTime?
+
+  @@map("profiles")
 }
 
 model GameState {
@@ -36,8 +44,6 @@ model GameState {
   week        Int      @default(1)
   
   updatedAt   DateTime @updatedAt
-
-  @@schema("public")
 }
 
 model PortfolioItem {
@@ -54,7 +60,6 @@ model PortfolioItem {
   updatedAt   DateTime @updatedAt
 
   @@unique([userId, assetId])
-  @@schema("public")
 }
 
 model Transaction {
@@ -70,6 +75,4 @@ model Transaction {
   price       Float?
   
   createdAt   DateTime @default(now())
-
-  @@schema("public")
 }
