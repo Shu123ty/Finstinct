@@ -22,6 +22,11 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANO
 app.use(cors());
 app.use(express.json());
 
+// Health Check
+app.get('/', (req, res) => {
+    res.send('Finstinct API is running!');
+});
+
 // Middleware to verify Supabase JWT
 const authenticateUser = async (req, res, next) => {
     const token = req.headers.authorization?.split(' ')[1];
