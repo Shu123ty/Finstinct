@@ -1,8 +1,8 @@
 import { supabase } from '../lib/supabase';
 
 // Assuming backend runs on localhost:3000 for local dev
-// In production, this should be an env var or relative path if served together
-const API_URL = 'http://localhost:3000/api';
+// In production, this should be set via VITE_API_URL
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 export const aiService = {
     sendMessage: async (message, context) => {
