@@ -20,6 +20,8 @@ model User {
   gameState         GameState?
   portfolio         PortfolioItem[]
   transactions      Transaction[]
+
+  @@schema("public")
 }
 
 model GameState {
@@ -34,6 +36,8 @@ model GameState {
   week        Int      @default(1)
   
   updatedAt   DateTime @updatedAt
+
+  @@schema("public")
 }
 
 model PortfolioItem {
@@ -50,6 +54,7 @@ model PortfolioItem {
   updatedAt   DateTime @updatedAt
 
   @@unique([userId, assetId])
+  @@schema("public")
 }
 
 model Transaction {
@@ -65,4 +70,6 @@ model Transaction {
   price       Float?
   
   createdAt   DateTime @default(now())
+
+  @@schema("public")
 }
